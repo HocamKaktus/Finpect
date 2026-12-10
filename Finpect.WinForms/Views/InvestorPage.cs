@@ -65,7 +65,7 @@ namespace Finpect.WinForms.Views
             Ui.Rows(header, 49, 31);
             header.Controls.Add(Ui.Title("Yatırımcı Analizi", 23), 0, 0);
             header.Controls.Add(Ui.Label(
-                "Buffett, Lynch ve Graham yaklaşımlarını aynı şirket üzerinde incele.  •  KURGUSAL ŞİRKET VERİLERİ",
+                "Buffett, Lynch ve Graham ile analiz et.  •  GERÇEK ŞİRKET ADLARI / TEMSİLİ FİNANSAL VERİLER",
                 10, color: Ui.Muted), 0, 1);
             mainLayout.Controls.Add(header, 0, 0);
         }
@@ -261,7 +261,7 @@ namespace Finpect.WinForms.Views
             string pe = company.PriceToEarnings?.ToString("0.##") ?? "Veri yok";
             string peg = company.PegRatio?.ToString("0.##") ?? "Veri yok";
             companyDetails.Text = company.DisplayName + "  •  " + company.Sector + Environment.NewLine
-                + "Örnek fiyat: " + company.Price.ToString("0.##")
+                + "Örnek USD fiyatı: " + company.Price.ToString("0.##")
                 + "   |   F/K: " + pe + "   |   PEG: " + peg;
         }
 
