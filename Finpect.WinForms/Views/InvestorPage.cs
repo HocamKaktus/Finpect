@@ -17,6 +17,8 @@ namespace Finpect.WinForms.Views
     {
         private readonly InvestorAnalysisService service = new InvestorAnalysisService();
         private readonly List<Company> companies = DemoCompanies.GetAll();
+        // Kullanıcının özel kriterleri uygulama açık olduğu sürece saklanır.
+        private readonly List<CustomCriterion> customCriteria = new List<CustomCriterion>();
         private readonly ComboBox companyBox = new ComboBox();
         private readonly ComboBox profileBox = new ComboBox();
         private readonly DataGridView criteriaGrid = new DataGridView();
@@ -72,8 +74,8 @@ namespace Finpect.WinForms.Views
 
         private void BuildSelectors()
         {
-            var root = Ui.Table(4, 2);
-            Ui.Cols(root, 37, 27, 16, 20);
+            var root = Ui.Table(5, 2);
+            Ui.Cols(root, 30, 23, 14, 17, 16);
             Ui.Rows(root, 23, 42);
             root.Padding = new Padding(0, 8, 0, 3);
             root.Controls.Add(Ui.Label("ŞİRKET SEÇ", 8.9f, true, Ui.Muted), 0, 0);
@@ -94,7 +96,18 @@ namespace Finpect.WinForms.Views
             compare.Click += (s, e) => ShowComparison();
             root.Controls.Add(analyze, 2, 1);
             root.Controls.Add(compare, 3, 1);
+            var custom = Ui.Button("Özel Kriterler");
+            custom.Click += (s, e) => OpenCustomCriteria();
+            root.Controls.Add(custom, 4, 1);
             mainLayout.Controls.Add(root, 0, 1);
+        }
+
+        // Özel analiz ayrı bir pencerede yapılır; üç hazır profilin kuralları değişmez.
+        private void OpenCustomCriteria()
+        {
+            if (companyBox.SelectedItem is not Company company) return;
+            using var dialog = new CustomCriteriaForm(company, customCriteria, service);
+            dialog.ShowDialog(this);
         }
 
         private void BuildScoreArea()
