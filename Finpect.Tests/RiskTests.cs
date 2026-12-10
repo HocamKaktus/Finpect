@@ -33,4 +33,22 @@ public class RiskTests
         Assert.Throws<ArgumentOutOfRangeException>(    
             () => _calc.GetShareCount(1000m, 0m));
     }
+
+    [Fact]
+    public void Low_AllValues_AreCorrect()
+    {
+        var profile = RiskProfile.For(RiskLevel.Low);
+        Assert.Equal(500m, _calc.GetInvestmentAmount(10000m,profile));
+        Assert.Equal(47.5m, _calc.GetStopLossPrice(50m,profile));
+        Assert.Equal(55m, _calc.GetTakeProfitPrice(50m,profile));
+    }
+
+    [Fact]
+    public void High_AllValuse_AreCorrect()
+    {
+        var profile = RiskProfile.For(RiskLevel.High);
+        Assert.Equal(2000m, _calc.GetInvestmentAmount(10000m,profile));
+        Assert.Equal(40m, _calc.GetStopLossPrice(50m,profile));
+        Assert.Equal(70m, _calc.GetTakeProfitPrice(50m,profile));
+    }
 }
