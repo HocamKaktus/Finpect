@@ -28,11 +28,22 @@ public class InvestorAnalysisTests
     // EPS negatifse hesaplanamayan F/K ve PEG'in yanlışlıkla "uygun" sayılmamasını kontrol eder.
     public void MissingFinancialMultiplesAreNotTreatedAsPassing()
     {
-        Company company = DemoCompanies.GetAll().Single(c => c.Code == "ORNEK-TMB");
+        Company company = new Company { Name = "Negatif EPS test şirketi", Price = 55, EarningsPerShare = -2, EarningsGrowthPercent = 0 };
         Assert.Null(company.PriceToEarnings);
         Assert.Null(company.PegRatio);
         Assert.Contains(_analyzer.Compare(company),
             a => a.Criteria.Any(c => !c.Passed.HasValue));
+    }
+
+    [Fact]
+    public void DemoUniverseContainsPopularUniqueSymbols()
+    {
+        var companies = DemoCompanies.GetAll();
+        Assert.Equal(11, companies.Count);
+        Assert.Equal(companies.Count, companies.Select(c => c.Code).Distinct().Count());
+        Assert.Contains(companies, c => c.Code == "NVDA");
+        Assert.Contains(companies, c => c.Code == "AAPL");
+        Assert.Contains(companies, c => c.Code == "MSFT");
     }
 
     [Fact]

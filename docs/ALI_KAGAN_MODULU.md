@@ -5,7 +5,7 @@
 - `Finpect.Core/Models`: `Company`, `CriterionResult`, `ProfileAnalysis` modelleri.
 - `Finpect.Core/Profiles`: Buffett, Lynch ve Graham için 6'şar **eğitim amaçlı** kriter; kalıtım ve override örnekleri.
 - `Finpect.Core/Services/InvestorAnalysisService.cs`: kriter puanlama, karşılaştırma, overload.
-- `Finpect.Core/Data/DemoCompanies.cs`: tamamı **kurgusal** 7 şirket.
+- `Finpect.Core/Data/DemoCompanies.cs`: 11 gerçek şirket adı ve borsa kodu; tüm finansal değerler **kurgusal eğitim verisi** (USD).
 - `Finpect.WinForms`: **çerçevesiz koyu arayüz**, yatay üst menü, örnek dashboard, çalışan yatırımcı analizi ve karşılaştırma ekranı.
 - `Finpect.Tests/InvestorAnalysisTests.cs`: mevcut xUnit test projesine ilave testler.
 

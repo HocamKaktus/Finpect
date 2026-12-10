@@ -58,7 +58,7 @@ namespace Finpect.WinForms.Charts
             using var secondary = new SolidBrush(Ui.Muted);
             var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             g.DrawString("318.450", bold, fg, new RectangleF(cutout.X - 6, cutout.Y + diameter / 5 - 8, cutout.Width + 12, 27), format);
-            g.DrawString("ÖRNEK ₺", regular, secondary,
+            g.DrawString("ÖRNEK USD", regular, secondary,
                 new RectangleF(cutout.X - 6, cutout.Y + diameter / 5 + 19, cutout.Width + 12, 18), format);
         }
     }
