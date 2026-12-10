@@ -86,10 +86,7 @@ namespace Finpect.WinForms
         {
             modulePages.Add("Ana Panel", new DashboardPage());
             modulePages.Add("Yatırımcı Analizi", new InvestorPage());
-            modulePages.Add("Risk Simülatörü", new PendingModulePage(
-                "Risk Simülatörü", "Berke Yalçın",
-                "Düşük, orta ve yüksek risk seviyeleri ile örnek fiyat senaryoları burada geliştirilecek. "
-                + "Pozisyon büyüklüğü ve olası kâr/zarar hesaplama kodları bu ekrana bağlanabilir."));
+            modulePages.Add("Risk Simülatörü", new RiskPage());
             modulePages.Add("Şirket Benzerliği", new PendingModulePage(
                 "Benzer Şirketler", "Alp Tuğ Avcı",
                 "ML.NET ile şirketlerin finansal özelliklerinden öğrenilen kümeler ve "
