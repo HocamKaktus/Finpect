@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using Finpect.Core.Portfolio;
 using Finpect.WinForms.Charts;
 using Finpect.WinForms.UI;
 
 namespace Finpect.WinForms.Views
 {
     // Ana panel: Görsel tasarımın çalışan WinForms karşılığı.
-    // Bu ekrandaki portföy tutarları ve fiyatlar TAMAMEN kurgusal örneklerdir.
+    // Portföy manuel düzenlenir; performans ve piyasa grafikleri demo verileridir.
     public sealed class DashboardPage : UserControl
     {
         private readonly Panel scroll = new Panel();
@@ -18,17 +19,13 @@ namespace Finpect.WinForms.Views
         private readonly DataGridView holdingsGrid = new DataGridView();
         private readonly Dictionary<string, Button> rangeButtons = new Dictionary<string, Button>();
         private readonly Dictionary<string, Button> filterButtons = new Dictionary<string, Button>();
-        private readonly List<Holding> holdings = new List<Holding>
-        {
-            // Bu rakamların toplamı ve dağılımı ana ekrandaki TEMSİLİ tutarlarla tutarlıdır.
-            new Holding("NVIDIA (NVDA)", "Hisse", "800", "$120,00", "$96.000", "+%4,8"),
-            new Holding("Microsoft (MSFT)", "Hisse", "100,4", "$375,00", "$37.650", "+%1,9"),
-            new Holding("Coca-Cola (KO)", "Hisse", "285", "$60,00", "$17.100", "+%3,1"),
-            new Holding("Bitcoin (BTC)", "Kripto", "1,314", "$60.000", "$78.840", "-%2,3"),
-            new Holding("Ons altın (XAU)", "Emtia", "12", "$2.680", "$32.160", "+%0,6"),
-            new Holding("Nakit (USD)", "Nakit", "1", "$27.400", "$27.400", "+%0,0"),
-            new Holding("S&P 500 ETF (SPY)", "ETF", "50", "$586,00", "$29.300", "+%1,2")
-        };
+        private readonly PortfolioStore portfolioStore = new PortfolioStore();
+        private List<PortfolioPosition> holdings = PortfolioPosition.Demo();
+        private readonly DonutChart allocationChart = new DonutChart { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        private readonly Dictionary<int, (Label Value, Label Difference)> metrics = new();
+        private readonly Label[] allocationPercentages = new Label[5];
+        private string activeFilter = "Tümü";
+        private bool persistenceAvailable = true;
 
         public DashboardPage()
         {
@@ -51,11 +48,12 @@ namespace Finpect.WinForms.Views
             };
             layout.Width = 1400;
 
+            LoadPortfolio();
             BuildKpis();
             BuildUpperContent();
             BuildLowerContent();
             SetRange("3A");
-            RefreshHoldings("Tümü");
+            RefreshPortfolio();
         }
 
         private void BuildKpis()
@@ -66,13 +64,13 @@ namespace Finpect.WinForms.Views
             line.Margin = Padding.Empty;
             layout.Controls.Add(line, 0, 0);
 
-            AddMetric(line, 0, "Örnek Portföy Değeri (USD)", "$318.450", "+%4,72", false);
-            AddMetric(line, 1, "Toplam Getiri", "$52.780", "+%19,87", false);
-            AddMetric(line, 2, "Günlük Değişim", "+$14.360", "+%4,72", true);
-            AddMetric(line, 3, "Nakit Bakiye", "$27.400", "", false);
+            AddMetric(line, 0, "Portföy Değeri (USD)", "", "", false);
+            AddMetric(line, 1, "Toplam Getiri", "", "", false);
+            AddMetric(line, 2, "Günlük Değişim (Demo)", "+$14.360", "+%4,72", true);
+            AddMetric(line, 3, "Nakit Bakiye", "", "", false);
         }
 
-        private static void AddMetric(TableLayoutPanel parent, int index, string caption,
+        private void AddMetric(TableLayoutPanel parent, int index, string caption,
             string value, string difference, bool green)
         {
             var metric = Ui.Table(1, 3);
@@ -81,8 +79,11 @@ namespace Finpect.WinForms.Views
             Ui.Cols(metric, 100);
             Ui.Rows(metric, 35, 46, 28);
             metric.Controls.Add(Ui.Label(caption, 10.2f, color: Ui.Muted), 0, 0);
-            metric.Controls.Add(Ui.Label(value, 21, true, green ? Ui.Green : Ui.Text), 0, 1);
-            metric.Controls.Add(Ui.Label(difference, 9.5f, true, Ui.Green), 0, 2);
+            var valueLabel = Ui.Label(value, 21, true, green ? Ui.Green : Ui.Text);
+            var differenceLabel = Ui.Label(difference, 9.5f, true, Ui.Green);
+            metric.Controls.Add(valueLabel, 0, 1);
+            metric.Controls.Add(differenceLabel, 0, 2);
+            metrics[index] = (valueLabel, differenceLabel);
             if (index > 0)
             {
                 metric.Paint += (s, e) =>
@@ -109,7 +110,7 @@ namespace Finpect.WinForms.Views
             perf.Margin = Padding.Empty;
             var pHead = Ui.Table(2);
             Ui.Cols(pHead, 43, 57);
-            pHead.Controls.Add(Ui.Title("Örnek Portföy Performansı", 14), 0, 0);
+            pHead.Controls.Add(Ui.Title("Performans (Demo)", 14), 0, 0);
             var choices = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
@@ -140,14 +141,13 @@ namespace Finpect.WinForms.Views
             allocation.Controls.Add(Ui.Title("Portföy Dağılımı", 14), 0, 0);
             var allocBody = Ui.Table(2);
             Ui.Cols(allocBody, 56, 44);
-            allocBody.Controls.Add(new DonutChart { Dock = DockStyle.Fill, Margin = new Padding(0) }, 0, 0);
+            allocBody.Controls.Add(allocationChart, 0, 0);
             var legends = Ui.Table(1, 5);
             Ui.Cols(legends, 100);
             Ui.Rows(legends, 43, 43, 43, 43, 43);
-            string[] names = { "Hisse", "Kripto", "Altın", "Nakit", "ETF" };
-            string[] percentages = { "47,3%", "24,8%", "10,1%", "8,6%", "9,2%" };
-            var colors = new DonutChart().Colors;
-            for (int i = 0; i < names.Length; i++)
+            var names = PortfolioPosition.Categories;
+            var colors = allocationChart.Colors;
+            for (int i = 0; i < names.Count; i++)
             {
                 var row = Ui.Table(3);
                 Ui.Cols(row, 12, 60, 28);
@@ -158,7 +158,8 @@ namespace Finpect.WinForms.Views
                 };
                 row.Controls.Add(square, 0, 0);
                 row.Controls.Add(Ui.Label(names[i], 9.2f), 1, 0);
-                row.Controls.Add(Ui.Label(percentages[i], 9.2f, alignment: ContentAlignment.MiddleRight), 2, 0);
+                allocationPercentages[i] = Ui.Label("", 9.2f, alignment: ContentAlignment.MiddleRight);
+                row.Controls.Add(allocationPercentages[i], 2, 0);
                 legends.Controls.Add(row, 0, i);
             }
             allocBody.Controls.Add(legends, 1, 0);
@@ -210,7 +211,7 @@ namespace Finpect.WinForms.Views
             Ui.Rows(holdingsSection, 45, 40, 235);
             holdingsSection.Padding = new Padding(5, 0, 26, 0);
             var titleRow = Ui.Table(2);
-            Ui.Cols(titleRow, 51, 49);
+            Ui.Cols(titleRow, 32, 68);
             titleRow.Controls.Add(Ui.Title("Portföy Detayı", 14), 0, 0);
             var filterBar = new FlowLayoutPanel
             {
@@ -231,13 +232,25 @@ namespace Finpect.WinForms.Views
             }
             titleRow.Controls.Add(filterBar, 1, 0);
             holdingsSection.Controls.Add(titleRow, 0, 0);
-            holdingsSection.Controls.Add(Ui.Label("TEMSİLİ USD portföyü — gerçek varlık adları, kurgusal fiyatlar ve getiriler", 8.7f, color: Ui.Muted), 0, 1);
+            var actions = Ui.Table(4);
+            Ui.Cols(actions, 49, 17, 18, 16);
+            actions.Controls.Add(Ui.Label("USD · Manuel fiyatlar; canlı veri değil", 8.7f, color: Ui.Muted), 0, 0);
+            var add = Ui.Button("+ Ekle", true);
+            add.Click += (s, e) => EditHolding(null);
+            actions.Controls.Add(add, 1, 0);
+            var edit = Ui.Button("Düzenle");
+            edit.Click += (s, e) => { if (SelectedIndex() is int index) EditHolding(index); };
+            actions.Controls.Add(edit, 2, 0);
+            var remove = Ui.Button("Sil");
+            remove.Click += (s, e) => RemoveHolding();
+            actions.Controls.Add(remove, 3, 0);
+            holdingsSection.Controls.Add(actions, 0, 1);
 
             Ui.StyleGrid(holdingsGrid);
             holdingsGrid.Columns.Add("Name", "Varlık");
             holdingsGrid.Columns.Add("Category", "Tür");
             holdingsGrid.Columns.Add("Amount", "Adet");
-            holdingsGrid.Columns.Add("Price", "Örnek Fiyat");
+            holdingsGrid.Columns.Add("Price", "Güncel Fiyat");
             holdingsGrid.Columns.Add("Value", "Değer");
             holdingsGrid.Columns.Add("Return", "Getiri (%)");
             holdingsGrid.Columns[0].FillWeight = 32;
@@ -247,6 +260,11 @@ namespace Finpect.WinForms.Views
             holdingsGrid.Columns[4].FillWeight = 14;
             holdingsGrid.Columns[5].FillWeight = 14;
             holdingsGrid.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            holdingsGrid.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0 && holdingsGrid.Rows[e.RowIndex].Tag is int index)
+                    EditHolding(index);
+            };
             holdingsSection.Controls.Add(holdingsGrid, 0, 2);
             bottom.Controls.Add(holdingsSection, 0, 0);
 
@@ -294,22 +312,116 @@ namespace Finpect.WinForms.Views
             performanceChart.SetValues(points);
         }
 
+        private static string Money(decimal amount) => "$" + amount.ToString("N2");
+        private static string Percent(decimal amount) => amount.ToString("+0.##;-0.##;0") + "%";
+
+        private void RefreshPortfolio()
+        {
+            decimal total = holdings.Sum(h => h.Value);
+            decimal cost = holdings.Sum(h => h.Cost);
+            decimal gain = total - cost;
+            metrics[0].Value.Text = Money(total);
+            metrics[1].Value.Text = Money(gain);
+            metrics[1].Value.ForeColor = gain < 0 ? Ui.Red : Ui.Green;
+            metrics[1].Difference.Text = cost == 0 ? "—" : Percent(gain / cost * 100);
+            metrics[1].Difference.ForeColor = gain < 0 ? Ui.Red : Ui.Green;
+            metrics[3].Value.Text = Money(holdings.Where(h => h.Category == "Nakit").Sum(h => h.Value));
+
+            decimal[] percentages = PortfolioPosition.Allocation(holdings);
+            allocationChart.Percentages = percentages.Select(p => (double)p).ToArray();
+            allocationChart.TotalText = total >= 10000000 ? (total / 1000000).ToString("0.#") + "M" : total.ToString("N0");
+            allocationChart.Invalidate();
+            for (int j = 0; j < percentages.Length; j++)
+                allocationPercentages[j].Text = percentages[j].ToString("0.#") + "%";
+
+            RefreshHoldings(activeFilter);
+        }
+
         private void RefreshHoldings(string selected)
         {
+            activeFilter = selected;
             foreach (var item in filterButtons)
                 item.Value.BackColor = item.Key == selected ? Ui.Selected : Ui.Background;
             holdingsGrid.Rows.Clear();
-            foreach (var holding in holdings.Where(h => selected == "Tümü" || h.Category == selected))
+            for (int i = 0; i < holdings.Count; i++)
             {
-                int index = holdingsGrid.Rows.Add(holding.Name, holding.Category, holding.Amount,
-                    holding.Price, holding.Value, holding.Return);
+                var holding = holdings[i];
+                if (selected != "Tümü" && holding.Category != selected) continue;
+                int index = holdingsGrid.Rows.Add(holding.Name, holding.Category,
+                    holding.Amount.ToString("0.####"), "$" + holding.CurrentPrice.ToString("#,0.00##"),
+                    Money(holding.Value), Percent(holding.ReturnPercent));
+                holdingsGrid.Rows[index].Tag = i;
                 holdingsGrid.Rows[index].Cells[5].Style.ForeColor =
-                    holding.Return.StartsWith("-") ? Ui.Red : Ui.Green;
+                    holding.ReturnPercent < 0 ? Ui.Red : Ui.Green;
             }
             holdingsGrid.ClearSelection();
         }
 
-        private sealed record Holding(string Name, string Category, string Amount,
-            string Price, string Value, string Return);
+        private int? SelectedIndex()
+        {
+            if (holdingsGrid.SelectedRows.Count > 0 &&
+                holdingsGrid.SelectedRows[0].Tag is int index)
+                return index;
+            MessageBox.Show(this, "Önce portföyden bir varlık seçin.", "Finpect",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return null;
+        }
+
+        private void LoadPortfolio()
+        {
+            try
+            {
+                var saved = portfolioStore.Load();
+                if (saved != null) holdings = saved;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                persistenceAvailable = false;
+                MessageBox.Show("Portföy dosyası okunamadı. Demo verileri açıldı; bu oturumda yapılan değişiklikler kaydedilmeyecek.",
+                    "Finpect", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void EditHolding(int? index)
+        {
+            using var dialog = new PortfolioEditForm(index.HasValue ? holdings[index.Value] : null);
+            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Position is not PortfolioPosition position)
+                return;
+
+            var updated = new List<PortfolioPosition>(holdings);
+            if (index.HasValue) updated[index.Value] = position;
+            else updated.Add(position);
+
+            if (ApplyPortfolio(updated))
+                RefreshHoldings("Tümü");
+        }
+
+        private void RemoveHolding()
+        {
+            if (SelectedIndex() is not int index) return;
+            if (MessageBox.Show(this, holdings[index].Name + " portföyden silinsin mi?",
+                "Finpect", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2)
+                != DialogResult.Yes) return;
+            var updated = new List<PortfolioPosition>(holdings);
+            updated.RemoveAt(index);
+            ApplyPortfolio(updated);
+        }
+
+        private bool ApplyPortfolio(List<PortfolioPosition> updated)
+        {
+            try
+            {
+                if (persistenceAvailable) portfolioStore.Save(updated);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                MessageBox.Show(this, "Portföy kaydedilemedi. Mevcut portföy değiştirilmedi.", "Finpect",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+            holdings = updated;
+            RefreshPortfolio();
+            return true;
+        }
     }
 }
