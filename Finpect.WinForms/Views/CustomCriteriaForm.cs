@@ -129,6 +129,12 @@ namespace Finpect.WinForms.Views
             RefreshResults();
         }
 
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            WindowTitleBar.Apply(Handle);
+        }
+
         private void AddCriterion()
         {
             if (metricBox.SelectedIndex < 0 || operatorBox.SelectedIndex < 0) return;
