@@ -1,8 +1,12 @@
 Name,Code,Sector,Price,EarningsPerShare,EarningsGrowthPercent,RevenueGrowthPercent,DebtToEquity,ReturnOnEquityPercent,NetMarginPercent,CurrentRatio,BookValuePerShare,PositiveFreeCashFlow,ProfitableYears,DividendYears
-Arven Yazılım,ORNEK-ARV,Teknoloji,120,6,22,18,0.30,21,19,2.5,42,true,6,0
-Mera Sanayi,ORNEK-MER,Sanayi,75,5,12,8,0.40,16,14,2.2,55,true,9,7
-Kuzey Enerji,ORNEK-KZE,Enerji,90,3,8,13,1.30,12,6,1.1,35,false,3,0
-Duru Tüketim,ORNEK-DUR,Tüketim,60,4,10,11,0.45,18,12,2.1,40,true,7,6
-Nova Robotik,ORNEK-NVR,Teknoloji,230,4,38,45,0.65,17,10,1.8,50,false,2,0
-Liman Lojistik,ORNEK-LML,Lojistik,40,4,4,3,0.20,13,11,2.4,35,true,10,8
-Temel Biyotek,ORNEK-TMB,Sağlık,55,-2,0,22,0.80,-9,-8,1.9,18,false,0,0
+NVIDIA,NVDA,Yarı iletken,120,3,42,50,0.3,35,28,2.5,20,true,8,5
+Microsoft,MSFT,Yazılım,375,15,16,14,0.45,28,30,1.8,85,true,10,10
+Exxon Mobil,XOM,Enerji,90,7.5,8,5,0.55,14,10,1.4,60,true,9,10
+Coca-Cola,KO,Tüketim,60,3,10,8,1.4,25,20,1.1,14,true,10,10
+Tesla,TSLA,Otomotiv,230,4,30,25,0.65,12,8,1.8,50,true,5,0
+Apple,AAPL,Teknoloji,200,7,12,10,1.2,35,24,1.2,35,true,10,10
+Moderna,MRNA,Biyoteknoloji,55,-2,0,22,0.8,-9,-8,1.9,18,false,0,0
+Amazon,AMZN,E-ticaret / bulut,190,6,24,18,0.7,17,9,1.1,30,true,6,0
+Alphabet,GOOGL,Teknoloji,175,9,18,15,0.15,25,25,2,40,true,10,2
+Meta Platforms,META,Teknoloji,550,22,22,19,0.35,27,30,2.1,85,true,10,2
+Advanced Micro Devices,AMD,Yarı iletken,150,3,25,22,0.25,10,8,2.2,35,true,5,0

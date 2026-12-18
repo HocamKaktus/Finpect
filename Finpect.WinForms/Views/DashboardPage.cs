@@ -21,13 +21,13 @@ namespace Finpect.WinForms.Views
         private readonly List<Holding> holdings = new List<Holding>
         {
             // Bu rakamların toplamı ve dağılımı ana ekrandaki TEMSİLİ tutarlarla tutarlıdır.
-            new Holding("Arven Yazılım", "Hisse", "800", "₺120,00", "₺96.000", "+%4,8"),
-            new Holding("Mera Sanayi", "Hisse", "502", "₺75,00", "₺37.650", "+%1,9"),
-            new Holding("Duru Tüketim", "Hisse", "285", "₺60,00", "₺17.100", "+%3,1"),
-            new Holding("Örnek Coin", "Kripto", "90", "₺876,00", "₺78.840", "-%2,3"),
-            new Holding("Örnek Altın", "Emtia", "4", "₺8.040", "₺32.160", "+%0,6"),
-            new Holding("Nakit", "Nakit", "1", "₺27.400", "₺27.400", "+%0,0"),
-            new Holding("Örnek Fon", "Diğer", "293", "₺100,00", "₺29.300", "+%1,2")
+            new Holding("NVIDIA (NVDA)", "Hisse", "800", "$120,00", "$96.000", "+%4,8"),
+            new Holding("Microsoft (MSFT)", "Hisse", "100,4", "$375,00", "$37.650", "+%1,9"),
+            new Holding("Coca-Cola (KO)", "Hisse", "285", "$60,00", "$17.100", "+%3,1"),
+            new Holding("Bitcoin (BTC)", "Kripto", "1,314", "$60.000", "$78.840", "-%2,3"),
+            new Holding("Ons altın (XAU)", "Emtia", "12", "$2.680", "$32.160", "+%0,6"),
+            new Holding("Nakit (USD)", "Nakit", "1", "$27.400", "$27.400", "+%0,0"),
+            new Holding("S&P 500 ETF (SPY)", "ETF", "50", "$586,00", "$29.300", "+%1,2")
         };
 
         public DashboardPage()
@@ -66,10 +66,10 @@ namespace Finpect.WinForms.Views
             line.Margin = Padding.Empty;
             layout.Controls.Add(line, 0, 0);
 
-            AddMetric(line, 0, "Toplam Portföy Değeri", "₺318.450", "+%4,72", false);
-            AddMetric(line, 1, "Toplam Getiri", "₺52.780", "+%19,87", false);
-            AddMetric(line, 2, "Günlük Değişim", "+₺14.360", "+%4,72", true);
-            AddMetric(line, 3, "Nakit Bakiye", "₺27.400", "", false);
+            AddMetric(line, 0, "Örnek Portföy Değeri (USD)", "$318.450", "+%4,72", false);
+            AddMetric(line, 1, "Toplam Getiri", "$52.780", "+%19,87", false);
+            AddMetric(line, 2, "Günlük Değişim", "+$14.360", "+%4,72", true);
+            AddMetric(line, 3, "Nakit Bakiye", "$27.400", "", false);
         }
 
         private static void AddMetric(TableLayoutPanel parent, int index, string caption,
@@ -109,7 +109,7 @@ namespace Finpect.WinForms.Views
             perf.Margin = Padding.Empty;
             var pHead = Ui.Table(2);
             Ui.Cols(pHead, 43, 57);
-            pHead.Controls.Add(Ui.Title("Portföy Performansı", 14), 0, 0);
+            pHead.Controls.Add(Ui.Title("Örnek Portföy Performansı", 14), 0, 0);
             var choices = new FlowLayoutPanel
             {
                 Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
@@ -144,7 +144,7 @@ namespace Finpect.WinForms.Views
             var legends = Ui.Table(1, 5);
             Ui.Cols(legends, 100);
             Ui.Rows(legends, 43, 43, 43, 43, 43);
-            string[] names = { "Hisse", "Kripto", "Altın", "Nakit", "Diğer" };
+            string[] names = { "Hisse", "Kripto", "Altın", "Nakit", "ETF" };
             string[] percentages = { "47,3%", "24,8%", "10,1%", "8,6%", "9,2%" };
             var colors = new DonutChart().Colors;
             for (int i = 0; i < names.Length; i++)
@@ -169,17 +169,17 @@ namespace Finpect.WinForms.Views
             var watch = Ui.Table(1, 2);
             Ui.Rows(watch, 44, 270);
             watch.Padding = new Padding(24, 0, 4, 0);
-            var watchHeading = Ui.Title("İzleme Listesi", 14);
+            var watchHeading = Ui.Title("İzleme Listesi (Demo)", 14);
             watch.Controls.Add(watchHeading, 0, 0);
             var watchRows = Ui.Table(1, 6);
             Ui.Cols(watchRows, 100);
             Ui.Rows(watchRows, 31, 42, 42, 42, 42, 42);
-            watchRows.Controls.Add(CreateListRow("Sembol", "Örnek fiyat", "Değişim", true), 0, 0);
-            watchRows.Controls.Add(CreateListRow("ARV", "₺120,00", "+%4,8"), 0, 1);
-            watchRows.Controls.Add(CreateListRow("MER", "₺75,00", "+%1,9"), 0, 2);
-            watchRows.Controls.Add(CreateListRow("KZE", "₺90,00", "-%2,3"), 0, 3);
-            watchRows.Controls.Add(CreateListRow("DUR", "₺60,00", "+%3,1"), 0, 4);
-            watchRows.Controls.Add(CreateListRow("NVR", "₺230,00", "+%7,2"), 0, 5);
+            watchRows.Controls.Add(CreateListRow("Sembol", "Örnek USD", "Değişim", true), 0, 0);
+            watchRows.Controls.Add(CreateListRow("NVDA", "$120,00", "+%4,8"), 0, 1);
+            watchRows.Controls.Add(CreateListRow("MSFT", "$375,00", "+%1,9"), 0, 2);
+            watchRows.Controls.Add(CreateListRow("AAPL", "$200,00", "-%2,3"), 0, 3);
+            watchRows.Controls.Add(CreateListRow("KO", "$60,00", "+%3,1"), 0, 4);
+            watchRows.Controls.Add(CreateListRow("TSLA", "$230,00", "+%7,2"), 0, 5);
             watch.Controls.Add(watchRows, 0, 1);
             upper.Controls.Add(watch, 2, 0);
         }
@@ -217,7 +217,7 @@ namespace Finpect.WinForms.Views
                 Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft,
                 WrapContents = false, BackColor = Ui.Background, Margin = Padding.Empty
             };
-            foreach (string filter in new[] { "Diğer", "Nakit", "Emtia", "Kripto", "Hisse", "Tümü" })
+            foreach (string filter in new[] { "ETF", "Nakit", "Emtia", "Kripto", "Hisse", "Tümü" })
             {
                 string picked = filter;
                 var b = Ui.Button(filter);
@@ -231,7 +231,7 @@ namespace Finpect.WinForms.Views
             }
             titleRow.Controls.Add(filterBar, 1, 0);
             holdingsSection.Controls.Add(titleRow, 0, 0);
-            holdingsSection.Controls.Add(Ui.Label("Örnek kayıtlar — canlı veri veya gerçek kişisel portföy değildir", 8.7f, color: Ui.Muted), 0, 1);
+            holdingsSection.Controls.Add(Ui.Label("TEMSİLİ USD portföyü — gerçek varlık adları, kurgusal fiyatlar ve getiriler", 8.7f, color: Ui.Muted), 0, 1);
 
             Ui.StyleGrid(holdingsGrid);
             holdingsGrid.Columns.Add("Name", "Varlık");
@@ -253,14 +253,14 @@ namespace Finpect.WinForms.Views
             var market = Ui.Table(1, 2);
             Ui.Rows(market, 45, 250);
             market.Padding = new Padding(22, 0, 2, 0);
-            market.Controls.Add(Ui.Title("Piyasa Özeti", 14), 0, 0);
+            market.Controls.Add(Ui.Title("Piyasa Özeti (Demo)", 14), 0, 0);
             var marketRows = Ui.Table(1, 5);
             Ui.Cols(marketRows, 100);
             Ui.Rows(marketRows, 44, 44, 44, 44, 44);
             marketRows.Controls.Add(CreateListRow("BIST 100*", "9.200", "+%0,8"), 0, 0);
             marketRows.Controls.Add(CreateListRow("S&P 500*", "6.020", "+%1,2"), 0, 1);
             marketRows.Controls.Add(CreateListRow("USD/TRY*", "34,20", "+%0,2"), 0, 2);
-            marketRows.Controls.Add(CreateListRow("BTC/USD*", "60.000", "-%0,4"), 0, 3);
+            marketRows.Controls.Add(CreateListRow("BTC/USD*", "60.000", "-%2,3"), 0, 3);
             marketRows.Controls.Add(Ui.Label("* Temsili piyasa verisi", 8.5f, color: Ui.Muted), 0, 4);
             market.Controls.Add(marketRows, 0, 1);
             bottom.Controls.Add(market, 1, 0);
