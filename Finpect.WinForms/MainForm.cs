@@ -32,6 +32,12 @@ namespace Finpect.WinForms
             Navigate("Ana Panel");
         }
 
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            WindowTitleBar.Apply(Handle);
+        }
+
         private void BuildShell()
         {
             var root = Ui.Table(1, 3);
