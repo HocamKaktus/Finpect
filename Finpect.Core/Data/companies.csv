@@ -1,12 +1,12 @@
 Name,Code,Sector,Price,EarningsPerShare,EarningsGrowthPercent,RevenueGrowthPercent,DebtToEquity,ReturnOnEquityPercent,NetMarginPercent,CurrentRatio,BookValuePerShare,PositiveFreeCashFlow,ProfitableYears,DividendYears
-NVIDIA,NVDA,Yarı iletken,120,3,42,50,0.3,35,28,2.5,20,true,8,5
-Microsoft,MSFT,Yazılım,375,15,16,14,0.45,28,30,1.8,85,true,10,10
-Exxon Mobil,XOM,Enerji,90,7.5,8,5,0.55,14,10,1.4,60,true,9,10
-Coca-Cola,KO,Tüketim,60,3,10,8,1.4,25,20,1.1,14,true,10,10
-Tesla,TSLA,Otomotiv,230,4,30,25,0.65,12,8,1.8,50,true,5,0
-Apple,AAPL,Teknoloji,200,7,12,10,1.2,35,24,1.2,35,true,10,10
-Moderna,MRNA,Biyoteknoloji,55,-2,0,22,0.8,-9,-8,1.9,18,false,0,0
-Amazon,AMZN,E-ticaret / bulut,190,6,24,18,0.7,17,9,1.1,30,true,6,0
-Alphabet,GOOGL,Teknoloji,175,9,18,15,0.15,25,25,2,40,true,10,2
-Meta Platforms,META,Teknoloji,550,22,22,19,0.35,27,30,2.1,85,true,10,2
-Advanced Micro Devices,AMD,Yarı iletken,150,3,25,22,0.25,10,8,2.2,35,true,5,0
+Apple,AAPL,IT,126.54,6.11,5.41,7.79,2.3695,196.9589,25.3096,0.8794,3.1,true,14,0
+Microsoft,MSFT,IT,237.17,9.65,18.72,17.96,0.2989,43.6755,36.6863,1.7846,22.09,true,14,0
+Alphabet,GOOG,IT,87.01,4.56,-21.12,9.78,0.0574,23.4134,21.2038,2.378,19.48,false,14,0
+PayPal,PYPL,FinTech,70.15,2.09,-41.98,8.46,0.5138,11.9315,8.7906,1.2753,17.52,true,9,0
+AIG,AIG,Bank,59.66,13.01,9.49,8.41,0.6435,27.0084,18.1565,1.0,53.62,false,9,0
+PG&E,PCG,Manufacturing,19.26,0.84,1864.71,5.03,2.2563,7.8613,8.3026,0.8117,10.77,false,10,0
+McDonalds,MCD,FOOD,251.34,8.33,-18.13,-0.17,-5.9805,-102.8983,26.6467,1.4266,-8.1,false,14,0
+Barclays,BCS,BANK,7.72,1.4744,-29.13,2.31,7.1602,8.624,21.162,1.0,20.33,false,10,0
+NVIDIA,NVDA,ELEC,141.93,3.85,125.12,61.4,0.4113,36.6451,36.2339,6.6503,10.51,true,12,0
+Intel,INTC,ELEC,26.41,1.94,-59.66,-20.21,0.4071,7.7619,12.7097,1.5676,25.0,false,14,0
+Amazon,AMZN,LOGI,85.0,-0.27,-108.16,9.4,0.4598,-1.8638,-0.5296,0.9446,14.49,false,11,0
