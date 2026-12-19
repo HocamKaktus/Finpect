@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using Finpect.Core.Data;
 using Finpect.Core.Models;
 using Finpect.Core.Profiles;
+using Finpect.Core.Reports;
 using Finpect.Core.Services;
 using Finpect.WinForms.UI;
 
@@ -30,6 +31,7 @@ namespace Finpect.WinForms.Views
         private readonly Panel scroll = new Panel();
         private readonly Dictionary<string, ScoreTile> scoreTiles = new Dictionary<string, ScoreTile>();
         private readonly Panel dataHost = new Panel();
+        private SqliteStorage? storage;
 
         public InvestorPage()
         {
@@ -91,9 +93,9 @@ namespace Finpect.WinForms.Views
             root.Controls.Add(profileBox, 1, 1);
 
             var analyze = Ui.Button("Analiz Et", true);
-            analyze.Click += (s, e) => ShowAnalysis();
+            analyze.Click += (s, e) => ShowAnalysis(true);
             var compare = Ui.Button("Profilleri Karşılaştır");
-            compare.Click += (s, e) => ShowComparison();
+            compare.Click += (s, e) => ShowComparison(true);
             root.Controls.Add(analyze, 2, 1);
             root.Controls.Add(compare, 3, 1);
             var custom = Ui.Button("Özel Kriterler");
@@ -193,7 +195,7 @@ namespace Finpect.WinForms.Views
         }
 
         // Seçilen şirketi yalnızca seçili yatırımcı profiliyle analiz eder.
-        private void ShowAnalysis()
+        private void ShowAnalysis(bool save = false)
         {
             try
             {
@@ -202,6 +204,7 @@ namespace Finpect.WinForms.Views
                 if (company == null || selectedProfile == null) return;
 
                 ProfileAnalysis selected = service.Analyze(company, selectedProfile);
+                if (save) SaveAnalysis(company, selected);
                 UpdateScores(company);
                 ShowCompany(company);
                 // Önce eski satırları temizler, sonra her kriterin sonucunu tabloya ekleriz.
@@ -227,13 +230,15 @@ namespace Finpect.WinForms.Views
         }
 
         // Aynı şirket için üç profil sonucunu karşılaştırma tablosuna yazar.
-        private void ShowComparison()
+        private void ShowComparison(bool save = false)
         {
             try
             {
                 Company? company = companyBox.SelectedItem as Company;
                 if (company == null) return;
                 List<ProfileAnalysis> analyses = service.Compare(company);
+                if (save)
+                    foreach (ProfileAnalysis item in analyses) SaveAnalysis(company, item);
                 UpdateScores(company);
                 ShowCompany(company);
                 comparisonGrid.Rows.Clear();
@@ -256,6 +261,22 @@ namespace Finpect.WinForms.Views
             {
                 MessageBox.Show("Karşılaştırma sırasında hata: " + ex.Message, "FINPECT",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Analiz sonucunu SQLite'a kaydeder (Raporlar ekranında görünür).
+        // Kayıt başarısız olsa bile analiz ekranı çalışmaya devam eder.
+        private void SaveAnalysis(Company company, ProfileAnalysis analysis)
+        {
+            try
+            {
+                storage ??= new SqliteStorage();
+                storage.SaveAnalysis(company.Code, analysis);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Analiz kaydedilemedi: " + ex.Message, "FINPECT",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -297,8 +318,13 @@ namespace Finpect.WinForms.Views
                 stack.Controls.Add(Ui.Label(name, 12, true), 0, 0);
                 score = Ui.Label("— /100", 22, true, accent);
                 stack.Controls.Add(score, 0, 1);
-                track = new Panel { Dock = DockStyle.Fill, Height = 8,
-                    BackColor = Color.FromArgb(40, 49, 49), Margin = new Padding(0, 5, 18, 5) };
+                track = new Panel
+                {
+                    Dock = DockStyle.Fill,
+                    Height = 8,
+                    BackColor = Color.FromArgb(40, 49, 49),
+                    Margin = new Padding(0, 5, 18, 5)
+                };
                 fill = new Panel { BackColor = accent, Height = 8, Width = 1 };
                 track.Controls.Add(fill);
                 track.Resize += (s, e) => fill.Width = (int)(track.ClientSize.Width * currentScore / 100.0);
