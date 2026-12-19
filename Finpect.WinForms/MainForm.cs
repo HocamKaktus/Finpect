@@ -97,10 +97,7 @@ namespace Finpect.WinForms
                 "Benzer Şirketler", "Alp Tuğ Avcı",
                 "ML.NET ile şirketlerin finansal özelliklerinden öğrenilen kümeler ve "
                 + "benzer şirket listeleri bu sayfaya eklenecek."));
-            modulePages.Add("Raporlar", new PendingModulePage(
-                "Raporlar ve Karar Geçmişi", "Ahmet Faik Dinçer",
-                "SQLite'a kaydedilen örnek kararlar, haftalık/aylık analiz özetleri "
-                + "ve gerçekleşen veya simüle edilen sonuçların karşılaştırılması bu sayfaya eklenecek."));
+            modulePages.Add("Raporlar", new ReportsPage());
         }
 
         // Arkadaşların modüllerini sonradan ortak programa bağlamak için.

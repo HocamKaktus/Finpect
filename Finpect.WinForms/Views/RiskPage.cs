@@ -1,6 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using Finpect.Core.Data;
+using Finpect.Core.Models;
+using Finpect.Core.Reports;
 using Finpect.Core.Risk;
 using Finpect.WinForms.UI;
 
@@ -16,6 +21,13 @@ namespace Finpect.WinForms.Views
         private readonly DataGridView grid = new DataGridView();
         private readonly PositionCalculator calculator = new PositionCalculator();
         private readonly Simulator simulator = new Simulator();
+        private readonly ComboBox companyBox = new ComboBox();
+        private readonly List<Company> companies = DemoCompanies.GetAll();
+        private SqliteStorage? storage;
+        // Kaydet butonu için son geçerli hesaplamanın sonuçları.
+        private IReadOnlyList<ScenarioResult>? lastResults;
+        private decimal lastCapital, lastPrice;
+        private RiskLevel lastLevel;
 
         public RiskPage()
         {
@@ -32,12 +44,24 @@ namespace Finpect.WinForms.Views
             var buttonHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 24, 0, 0) };
             buttonHost.Controls.Add(calculate);
 
-            var inputs = Ui.Table(4);
-            Ui.Cols(inputs, 25, 25, 25, 25);
+            Ui.StyleCombo(companyBox);
+            companyBox.Dock = DockStyle.Top;
+            companyBox.DataSource = companies;
+            companyBox.DisplayMember = nameof(Company.DisplayName);
+
+            var save = Ui.Button("Kararı Kaydet");
+            save.Click += (s, e) => SaveDecision();
+            var saveHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 24, 0, 0) };
+            saveHost.Controls.Add(save);
+
+            var inputs = Ui.Table(6);
+            Ui.Cols(inputs, 15, 15, 24, 16, 15, 15);
             inputs.Controls.Add(Field("Sermaye (TL)", capitalBox), 0, 0);
             inputs.Controls.Add(Field("Alış fiyatı (TL)", priceBox), 1, 0);
-            inputs.Controls.Add(Field("Risk seviyesi", levelBox), 2, 0);
-            inputs.Controls.Add(buttonHost, 3, 0);
+            inputs.Controls.Add(Field("Şirket", companyBox), 2, 0);
+            inputs.Controls.Add(Field("Risk seviyesi", levelBox), 3, 0);
+            inputs.Controls.Add(buttonHost, 4, 0);
+            inputs.Controls.Add(saveHost, 5, 0);
 
             summary.AutoEllipsis = false;
             summary.TextAlign = ContentAlignment.TopLeft;
@@ -98,6 +122,7 @@ namespace Finpect.WinForms.Views
                 summary.ForeColor = Ui.Red;
                 summary.Text = "Sermaye ve alış fiyatı sıfırdan büyük bir sayı olmalı.";
                 grid.DataSource = null;
+                lastResults = null;
                 return;
             }
 
@@ -117,7 +142,35 @@ namespace Finpect.WinForms.Views
                 $"Yatırılacak tutar: {amount:N2} TL  ({shares} hisse)\n" +
                 $"Zarar eşiği fiyatı: {stopLoss:N2} TL    Hedef fiyat: {takeProfit:N2} TL    " +
                 $"Risk/getiri oranı: 1 : {profile.RiskRewardRatio:0.##}";
-            grid.DataSource = results.ToList();
+            var list = results.ToList();
+            lastResults = list;
+            lastCapital = capital;
+            lastPrice = price;
+            lastLevel = level;
+            grid.DataSource = list;
+        }
+
+        // Son hesaplanan kararı ve senaryolarını SQLite'a kaydeder (Raporlar ekranında görünür).
+        private void SaveDecision()
+        {
+            if (lastResults == null || companyBox.SelectedItem is not Company company)
+            {
+                MessageBox.Show("Önce geçerli değerlerle hesaplama yapın.", "FINPECT",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            try
+            {
+                storage ??= new SqliteStorage();
+                storage.SaveDecision(company.Code, lastCapital, lastPrice, lastLevel, lastResults);
+                MessageBox.Show("Karar kaydedildi. Raporlar ekranında görebilirsiniz.", "FINPECT",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Karar kaydedilemedi: " + ex.Message, "FINPECT",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private static TextBox StyledBox(string text) => new TextBox
