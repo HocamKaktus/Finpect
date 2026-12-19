@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Forms;
 using Finpect.Core.Reports;
 using Finpect.Core.Risk;
+using Finpect.WinForms.Charts;
 using Finpect.WinForms.UI;
 
 namespace Finpect.WinForms.Views
@@ -17,6 +18,8 @@ namespace Finpect.WinForms.Views
         private readonly DataGridView decisionGrid = new DataGridView();
         private readonly DataGridView scenarioGrid = new DataGridView();
         private readonly DataGridView analysisGrid = new DataGridView();
+        private readonly BarChart scoreChart = new BarChart();
+        private readonly BarChart scenarioChart = new BarChart();
         private SqliteStorage? storage;
 
         public ReportsPage()
@@ -48,17 +51,40 @@ namespace Finpect.WinForms.Views
             SetupAnalysisGrid();
 
             // Sol taraf: kararlar ve seçilen kararın senaryoları. Sağ taraf: analiz geçmişi.
+            scoreChart.Dock = DockStyle.Fill;
+            scoreChart.FixedMax = 100;
+            scoreChart.BarColor = Ui.Gold;
+            scoreChart.EmptyText = "Analiz kaydı yok";
+            scenarioChart.Dock = DockStyle.Fill;
+            scenarioChart.ColorBySign = true;
+            scenarioChart.ValueFormat = "N0";
+            scenarioChart.EmptyText = "Karar seçilmedi";
+
+            // Sol taraf: kararlar, altında senaryo tablosu ve kâr/zarar grafiği.
+            var scenarioArea = Ui.Table(2);
+            Ui.Cols(scenarioArea, 55, 45);
+            scenarioArea.Controls.Add(ControlSection("Seçilen kararın senaryoları", scenarioGrid), 0, 0);
+            scenarioArea.Controls.Add(ControlSection("Kâr / zarar (TL)", scenarioChart), 1, 0);
+
             var left = Ui.Table(1, 2);
             left.RowStyles.Clear();
-            left.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
-            left.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
-            left.Controls.Add(GridSection("Kayıtlı kararlar", decisionGrid), 0, 0);
-            left.Controls.Add(GridSection("Seçilen kararın senaryoları", scenarioGrid), 0, 1);
+            left.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
+            left.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
+            left.Controls.Add(ControlSection("Kayıtlı kararlar", decisionGrid), 0, 0);
+            left.Controls.Add(scenarioArea, 0, 1);
+
+            // Sağ taraf: profil bazında ortalama puan grafiği ve analiz geçmişi.
+            var right = Ui.Table(1, 2);
+            right.RowStyles.Clear();
+            right.RowStyles.Add(new RowStyle(SizeType.Percent, 38));
+            right.RowStyles.Add(new RowStyle(SizeType.Percent, 62));
+            right.Controls.Add(ControlSection("Profil bazında ortalama puan", scoreChart), 0, 0);
+            right.Controls.Add(ControlSection("Analiz geçmişi", analysisGrid), 0, 1);
 
             var content = Ui.Table(2);
             Ui.Cols(content, 55, 45);
             content.Controls.Add(left, 0, 0);
-            content.Controls.Add(GridSection("Analiz geçmişi", analysisGrid), 1, 0);
+            content.Controls.Add(right, 1, 0);
 
             var wrapper = Ui.Table(1, 3);
             wrapper.Padding = new Padding(32, 24, 32, 16);
@@ -93,6 +119,7 @@ namespace Finpect.WinForms.Views
 
                 decisionGrid.DataSource = decisions;
                 analysisGrid.DataSource = analyses;
+                UpdateScoreChart(analyses);
                 LoadScenarios();
                 ShowSummary(decisions, analyses);
             }
@@ -100,6 +127,8 @@ namespace Finpect.WinForms.Views
             {
                 summary.ForeColor = Ui.Red;
                 summary.Text = "Kayıtlar okunamadı: " + ex.Message;
+                scoreChart.Clear();
+                scenarioChart.Clear();
                 decisionGrid.DataSource = null;
                 analysisGrid.DataSource = null;
                 scenarioGrid.DataSource = null;
@@ -133,9 +162,23 @@ namespace Finpect.WinForms.Views
             if (storage == null || decisionGrid.CurrentRow?.DataBoundItem is not SavedDecision decision)
             {
                 scenarioGrid.DataSource = null;
+                scenarioChart.Clear();
                 return;
             }
-            scenarioGrid.DataSource = storage.GetScenarios(decision.Id);
+            List<ScenarioResult> scenarios = storage.GetScenarios(decision.Id);
+            scenarioGrid.DataSource = scenarios;
+            scenarioChart.SetData(
+                scenarios.Select(s => s.ScenarioPrice.ToString("0.##")).ToArray(),
+                scenarios.Select(s => (double)s.ProfitLoss).ToArray());
+        }
+
+        // Her yatırımcı profili için kayıtlı analizlerin ortalama puanını çizer.
+        private void UpdateScoreChart(List<SavedAnalysis> analyses)
+        {
+            var groups = analyses.GroupBy(a => a.ProfileName).OrderBy(g => g.Key).ToList();
+            scoreChart.SetData(
+                groups.Select(g => g.Key).ToArray(),
+                groups.Select(g => g.Average(a => (double)a.Score)).ToArray());
         }
 
         private void SetupDecisionGrid()
@@ -206,13 +249,13 @@ namespace Finpect.WinForms.Views
             grid.Columns.Add(column);
         }
 
-        // Başlık + tablo içeren bölüm. Fill olan tablo en sona (BringToFront) alınır.
-        private static Panel GridSection(string title, DataGridView grid)
+        // Başlık + içerik (tablo veya grafik) bölümü. Fill olan içerik en sona (BringToFront) alınır.
+        private static Panel ControlSection(string title, Control content)
         {
             Panel section = Ui.Section(title);
             section.Padding = new Padding(0, 0, 16, 8);
-            section.Controls.Add(grid);
-            grid.BringToFront();
+            section.Controls.Add(content);
+            content.BringToFront();
             return section;
         }
 
