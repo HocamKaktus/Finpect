@@ -93,10 +93,7 @@ namespace Finpect.WinForms
             modulePages.Add("Ana Panel", new DashboardPage());
             modulePages.Add("Yatırımcı Analizi", new InvestorPage());
             modulePages.Add("Risk Simülatörü", new RiskPage());
-            modulePages.Add("Şirket Benzerliği", new PendingModulePage(
-                "Benzer Şirketler", "Alp Tuğ Avcı",
-                "ML.NET ile şirketlerin finansal özelliklerinden öğrenilen kümeler ve "
-                + "benzer şirket listeleri bu sayfaya eklenecek."));
+            modulePages.Add("Şirket Benzerliği", new SimilarityPage());
             modulePages.Add("Raporlar", new ReportsPage());
         }
 
