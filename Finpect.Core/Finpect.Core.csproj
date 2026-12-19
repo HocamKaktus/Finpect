@@ -12,7 +12,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Update="Data\companies.csv" CopyToOutputDirectory="PreserveNewest" />
+	  <None Update="Data\companies.csv">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
 	</ItemGroup>
 
 </Project>
