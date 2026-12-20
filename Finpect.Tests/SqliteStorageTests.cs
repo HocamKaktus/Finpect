@@ -1,4 +1,5 @@
 ﻿using Finpect.Core.Models;
+using Finpect.Core.Data;
 using Finpect.Core.Reports;
 using Finpect.Core.Risk;
 using Microsoft.Data.Sqlite;
@@ -78,6 +79,34 @@ public class SqliteStorageTests : IDisposable
 
         Company loaded = Assert.Single(_storage.GetCompanies());
         Assert.Equal(130, loaded.Price);
+    }
+
+    [Fact]
+    public void ImportFromCsv_UsesDatabaseAndDoesNotDuplicateOrDeleteHistory()
+    {
+        string csvPath = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(csvPath,
+                "Name,Code,Sector,Price,EarningsPerShare,EarningsGrowthPercent,RevenueGrowthPercent,DebtToEquity,ReturnOnEquityPercent,NetMarginPercent,CurrentRatio,BookValuePerShare,PositiveFreeCashFlow,ProfitableYears,DividendYears\n" +
+                "NVIDIA,NVDA,IT,141.93,3.85,125.12,61.4,0.4113,36.6451,36.2339,6.6503,10.51,true,12,0");
+            _storage.SaveCompanies(new[] { SampleCompany("OLD"), SampleCompany() });
+            long decisionId = _storage.SaveDecision("OLD", 10000m, 50m, RiskLevel.Medium, SampleScenarios());
+
+            Company first = Assert.Single(CompanyDataSource.ImportFromCsv(csvPath, _storage));
+            Company second = Assert.Single(CompanyDataSource.ImportFromCsv(csvPath, _storage));
+
+            Assert.Equal("NVDA", first.Code);
+            Assert.Equal(141.93, first.Price);
+            Assert.Equal(first.Price, second.Price);
+            Assert.Equal(2, _storage.GetCompanies().Count);
+            Assert.Equal(141.93, _storage.GetCompanies().Single(c => c.Code == "NVDA").Price);
+            Assert.Equal(decisionId, Assert.Single(_storage.GetDecisions()).Id);
+        }
+        finally
+        {
+            File.Delete(csvPath);
+        }
     }
 
     [Fact]

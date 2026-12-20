@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using Finpect.Core.Data;
+using Finpect.Core.Models;
 using Finpect.WinForms.UI;
 
 namespace Finpect.WinForms.Views
@@ -15,7 +15,7 @@ namespace Finpect.WinForms.Views
         private readonly DataGridView grid = new DataGridView();
         private List<ClusteredCompany> clustered = new List<ClusteredCompany>();
 
-        public SimilarityPage()
+        public SimilarityPage(List<Company> companies)
         {
             Dock = DockStyle.Fill;
             BackColor = Ui.Background;
@@ -36,16 +36,15 @@ namespace Finpect.WinForms.Views
             Controls.Add(grid);
             Controls.Add(clusterBox);
 
-            LoadData();
+            LoadData(companies);
         }
 
-        // CSV'yi okur, şirketleri 3 kümeye ayırır ve seçim kutusunu doldurur
-        private void LoadData()
+        // SQLite'tan alınan ortak şirket listesini 3 kümeye ayırır.
+        private void LoadData(List<Company> companies)
         {
             try
             {
-                string path = Path.Combine(AppContext.BaseDirectory, "Data", "companies.csv");
-                clustered = CompanyClusterer.Cluster(CsvCompanyLoader.Load(path), 3);
+                clustered = CompanyClusterer.Cluster(companies, 3);
             }
             catch (Exception ex)
             {

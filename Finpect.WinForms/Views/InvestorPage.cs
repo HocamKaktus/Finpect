@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using Finpect.Core.Data;
 using Finpect.Core.Models;
 using Finpect.Core.Profiles;
 using Finpect.Core.Reports;
@@ -17,7 +16,7 @@ namespace Finpect.WinForms.Views
     public sealed class InvestorPage : UserControl
     {
         private readonly InvestorAnalysisService service = new InvestorAnalysisService();
-        private readonly List<Company> companies = DemoCompanies.GetAll();
+        private readonly List<Company> companies;
         // Kullanıcının özel kriterleri uygulama açık olduğu sürece saklanır.
         private readonly List<CustomCriterion> customCriteria = new List<CustomCriterion>();
         private readonly ComboBox companyBox = new ComboBox();
@@ -33,8 +32,9 @@ namespace Finpect.WinForms.Views
         private readonly Panel dataHost = new Panel();
         private SqliteStorage? storage;
 
-        public InvestorPage()
+        public InvestorPage(IReadOnlyList<Company> companyData)
         {
+            companies = new List<Company>(companyData);
             Dock = DockStyle.Fill;
             BackColor = Ui.Background;
             scroll.Dock = DockStyle.Fill;

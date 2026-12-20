@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using Finpect.Core.Data;
 using Finpect.Core.Models;
 using Finpect.Core.Reports;
 using Finpect.Core.Risk;
@@ -22,15 +21,16 @@ namespace Finpect.WinForms.Views
         private readonly PositionCalculator calculator = new PositionCalculator();
         private readonly Simulator simulator = new Simulator();
         private readonly ComboBox companyBox = new ComboBox();
-        private readonly List<Company> companies = DemoCompanies.GetAll();
+        private readonly List<Company> companies;
         private SqliteStorage? storage;
         // Kaydet butonu için son geçerli hesaplamanın sonuçları.
         private IReadOnlyList<ScenarioResult>? lastResults;
         private decimal lastCapital, lastPrice;
         private RiskLevel lastLevel;
 
-        public RiskPage()
+        public RiskPage(IReadOnlyList<Company> companyData)
         {
+            companies = new List<Company>(companyData);
             Dock = DockStyle.Fill;
             BackColor = Ui.Background;
 
