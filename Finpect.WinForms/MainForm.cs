@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
+using Finpect.Core.Data;
+using Finpect.Core.Models;
+using Finpect.Core.Reports;
 using Finpect.WinForms.UI;
 using Finpect.WinForms.Views;
 
@@ -90,10 +94,24 @@ namespace Finpect.WinForms
         // Menüde açılacak ekranları adlarıyla eşleştiririz; diğer modüller sonradan değiştirilebilir.
         private void RegisterPages()
         {
+            List<Company> companies;
+            try
+            {
+                string csvPath = Path.Combine(AppContext.BaseDirectory, "Data", "companies.csv");
+                companies = CompanyDataSource.ImportFromCsv(csvPath, new SqliteStorage());
+            }
+            catch (Exception ex)
+            {
+                // Veri bağlantısı başarısız olursa uygulama temsili verilerle açılabilir.
+                MessageBox.Show("Şirket verileri SQLite'a aktarılamadı. Temsili veriler kullanılacak.\n" +
+                    ex.Message, "FINPECT", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                companies = DemoCompanies.GetAll();
+            }
+
             modulePages.Add("Ana Panel", new DashboardPage());
-            modulePages.Add("Yatırımcı Analizi", new InvestorPage());
-            modulePages.Add("Risk Simülatörü", new RiskPage());
-            modulePages.Add("Şirket Benzerliği", new SimilarityPage());
+            modulePages.Add("Yatırımcı Analizi", new InvestorPage(companies));
+            modulePages.Add("Risk Simülatörü", new RiskPage(companies));
+            modulePages.Add("Şirket Benzerliği", new SimilarityPage(companies));
             modulePages.Add("Raporlar", new ReportsPage());
         }
 

@@ -1,9 +1,9 @@
 # Global demo varlıkları
 
-Yatırımcı analizi ve CSV dosyası 11 tanınmış ABD şirketinin gerçek adlarını ve sembollerini içerir: NVDA, MSFT, XOM, KO, TSLA, AAPL, MRNA, AMZN, GOOGL, META, AMD.
+Yatırımcı analizi, risk simülatörü ve şirket benzerliği aynı `Finpect.Core/Data/companies.csv` veri setini kullanır. Uygulama açılışında CSV, `CompanyDataSource.ImportFromCsv` ile SQLite `Companies` tablosuna aktarılır ve aktif şirket listesi veritabanından okunur.
 
-**Bu dosyadaki tüm fiyatlar, finansal oranlar, kâr büyümesi, temettü geçmişi ve diğer sayılar kurgusaldır; gerçek şirket finansalları veya güncel piyasa verileri değildir.** Yalnızca algoritma ve arayüz gösterimi içindir. Fiyat, EPS ve hisse başına defter değeri örnek USD cinsindendir.
+CSV, Alp Tuğ tarafından eklenen Kaggle veri setidir. Değerler canlı piyasa verisi değildir; eğitim ve algoritma gösterimi için kullanılır. `DemoCompanies.cs` içindeki kurgusal değerler testlerde ve CSV/SQLite bağlantısı başarısız olduğunda uyarı verilerek yedek veri olarak kullanılır.
 
 Ana panel temsili USD portföyü gösterir: NVIDIA, Microsoft, Coca-Cola, Bitcoin, ons altın, SPY ve nakit. İzleme listesi hisse örnekleri içerir. Portföy değerleri adet × örnek fiyat mantığıyla tutarlıdır; toplam 318.450 USD. Risk simülatörünün bağımsız TL girişleri değiştirilmemiştir.
 
-DemoCompanies.cs ve companies.csv aynı satırlardan oluşturulmuştur. CSV okuyucusu, SQLite, risk ve ML geliştirme dosyaları değiştirilmemiştir. Test CSV'lerindeki kurgusal isimler gerçek şirket verisi değil, bağımsız test girdileridir.
+Şirketler kodlarına göre eklenir veya güncellenir. Yeni bir CSV aktarımı mevcut analiz ve karar kayıtlarını silmez. Test CSV'lerindeki kurgusal isimler gerçek şirket verisi değil, bağımsız test girdileridir.
