@@ -25,6 +25,7 @@ namespace Finpect.WinForms.Views
         private SqliteStorage? storage;
         // Kaydet butonu için son geçerli hesaplamanın sonuçları.
         private IReadOnlyList<ScenarioResult>? lastResults;
+        private string? lastCompanyCode;
         private decimal lastCapital, lastPrice;
         private RiskLevel lastLevel;
 
@@ -53,7 +54,8 @@ namespace Finpect.WinForms.Views
             companyBox.SelectedIndexChanged += (s, e) =>
             {
                 if (companyBox.SelectedItem is Company c)
-                priceBox.Text = c.Price.ToString("0.##");
+                    priceBox.Text = c.Price.ToString("0.##");
+                InvalidateCalculation();
             };
             if (companies.Count > 0)
                 priceBox.Text = companies[0].Price.ToString("0.##");
@@ -85,6 +87,8 @@ namespace Finpect.WinForms.Views
             wrapper.Controls.Add(grid, 0, 2);
             Controls.Add(wrapper);
 
+            capitalBox.TextChanged += (s, e) => InvalidateCalculation();
+            levelBox.SelectedIndexChanged += (s, e) => InvalidateCalculation();
             Calculate();
         }
 
@@ -122,15 +126,26 @@ namespace Finpect.WinForms.Views
             grid.Columns.Add(column);
         }
 
+        private void InvalidateCalculation()
+        {
+            lastResults = null;
+            lastCompanyCode = null;
+            grid.DataSource = null;
+            summary.ForeColor = Ui.Text;
+            summary.Text = "Girdiler değişti. Yeni sonuç için Hesapla düğmesine basın.";
+        }
+
         private void Calculate()
         {
-            if (!decimal.TryParse(capitalBox.Text, out decimal capital) || capital <= 0
+            if (companyBox.SelectedItem is not Company company || levelBox.SelectedIndex < 0
+                || !decimal.TryParse(capitalBox.Text, out decimal capital) || capital <= 0
                 || !decimal.TryParse(priceBox.Text, out decimal price) || price <= 0)
             {
                 summary.ForeColor = Ui.Red;
                 summary.Text = "Sermaye ve alış fiyatı sıfırdan büyük bir sayı olmalı.";
                 grid.DataSource = null;
                 lastResults = null;
+                lastCompanyCode = null;
                 return;
             }
 
@@ -152,6 +167,7 @@ namespace Finpect.WinForms.Views
                 $"Risk/getiri oranı: 1 : {profile.RiskRewardRatio:0.##}";
             var list = results.ToList();
             lastResults = list;
+            lastCompanyCode = company.Code;
             lastCapital = capital;
             lastPrice = price;
             lastLevel = level;
@@ -161,7 +177,7 @@ namespace Finpect.WinForms.Views
         // Son hesaplanan kararı ve senaryolarını SQLite'a kaydeder (Raporlar ekranında görünür).
         private void SaveDecision()
         {
-            if (lastResults == null || companyBox.SelectedItem is not Company company)
+            if (lastResults == null || lastCompanyCode == null)
             {
                 MessageBox.Show("Önce geçerli değerlerle hesaplama yapın.", "FINPECT",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -170,7 +186,7 @@ namespace Finpect.WinForms.Views
             try
             {
                 storage ??= new SqliteStorage();
-                storage.SaveDecision(company.Code, lastCapital, lastPrice, lastLevel, lastResults);
+                storage.SaveDecision(lastCompanyCode, lastCapital, lastPrice, lastLevel, lastResults, "USD");
                 MessageBox.Show("Karar kaydedildi. Raporlar ekranında görebilirsiniz.", "FINPECT",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

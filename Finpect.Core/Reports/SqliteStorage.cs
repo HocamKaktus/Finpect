@@ -15,7 +15,8 @@ public record SavedDecision(
     decimal Capital,
     decimal BuyPrice,
     RiskLevel Level,
-    int Shares);
+    int Shares,
+    string Currency = "TRY");
 
 // Kaydedilmiş bir analiz özeti.
 public record SavedAnalysis(
@@ -95,7 +96,8 @@ public class SqliteStorage
                 Capital TEXT NOT NULL,
                 BuyPrice TEXT NOT NULL,
                 RiskLevel INTEGER NOT NULL,
-                Shares INTEGER NOT NULL
+                Shares INTEGER NOT NULL,
+                Currency TEXT NOT NULL DEFAULT 'TRY'
             );
 
             CREATE TABLE IF NOT EXISTS Scenarios (
@@ -107,6 +109,21 @@ public class SqliteStorage
                 ChangePercent TEXT NOT NULL
             );";
         command.ExecuteNonQuery();
+
+        // Eski sürümlerin TL cinsinden kayıtlarını silmeden para birimi bilgisini ekle.
+        command.CommandText = "PRAGMA table_info(Decisions);";
+        bool hasCurrency = false;
+        using (var columns = command.ExecuteReader())
+        {
+            while (columns.Read())
+                if (string.Equals(columns.GetString(1), "Currency", StringComparison.OrdinalIgnoreCase))
+                    hasCurrency = true;
+        }
+        if (!hasCurrency)
+        {
+            command.CommandText = "ALTER TABLE Decisions ADD COLUMN Currency TEXT NOT NULL DEFAULT 'TRY';";
+            command.ExecuteNonQuery();
+        }
     }
 
     // ---------- Şirketler ----------
@@ -250,10 +267,12 @@ public class SqliteStorage
 
     // Kararı ve senaryolarını birlikte kaydeder, kararın Id değerini döndürür.
     public long SaveDecision(string companyCode, decimal capital, decimal buyPrice,
-        RiskLevel level, IReadOnlyList<ScenarioResult> scenarios)
+        RiskLevel level, IReadOnlyList<ScenarioResult> scenarios, string currency = "TRY")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(companyCode);
         ArgumentNullException.ThrowIfNull(scenarios);
+        if (currency != "TRY" && currency != "USD")
+            throw new ArgumentException("Para birimi TRY veya USD olmalı.", nameof(currency));
         if (scenarios.Count == 0)
             throw new ArgumentException("En az bir senaryo gerekli.", nameof(scenarios));
 
@@ -263,8 +282,8 @@ public class SqliteStorage
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = @"
-            INSERT INTO Decisions (CreatedAt, CompanyCode, Capital, BuyPrice, RiskLevel, Shares)
-            VALUES ($date, $code, $capital, $buyPrice, $level, $shares)
+            INSERT INTO Decisions (CreatedAt, CompanyCode, Capital, BuyPrice, RiskLevel, Shares, Currency)
+            VALUES ($date, $code, $capital, $buyPrice, $level, $shares, $currency)
             RETURNING Id;";
         command.Parameters.AddWithValue("$date", DateTime.Now);
         command.Parameters.AddWithValue("$code", companyCode);
@@ -272,6 +291,7 @@ public class SqliteStorage
         command.Parameters.AddWithValue("$buyPrice", buyPrice);
         command.Parameters.AddWithValue("$level", (int)level);
         command.Parameters.AddWithValue("$shares", scenarios[0].Shares);
+        command.Parameters.AddWithValue("$currency", currency);
         long id = (long)command.ExecuteScalar()!;
 
         foreach (var s in scenarios)
@@ -298,7 +318,7 @@ public class SqliteStorage
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = @"
-            SELECT Id, CreatedAt, CompanyCode, Capital, BuyPrice, RiskLevel, Shares
+            SELECT Id, CreatedAt, CompanyCode, Capital, BuyPrice, RiskLevel, Shares, Currency
             FROM Decisions WHERE CreatedAt >= $since ORDER BY CreatedAt DESC;";
         command.Parameters.AddWithValue("$since", since ?? DateTime.MinValue);
 
@@ -307,7 +327,7 @@ public class SqliteStorage
         while (r.Read())
         {
             list.Add(new SavedDecision(r.GetInt64(0), r.GetDateTime(1), r.GetString(2),
-                r.GetDecimal(3), r.GetDecimal(4), (RiskLevel)r.GetInt32(5), r.GetInt32(6)));
+                r.GetDecimal(3), r.GetDecimal(4), (RiskLevel)r.GetInt32(5), r.GetInt32(6), r.GetString(7)));
         }
         return list;
     }
