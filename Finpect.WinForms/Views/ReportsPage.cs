@@ -14,6 +14,7 @@ namespace Finpect.WinForms.Views
     public sealed class ReportsPage : UserControl
     {
         private readonly ComboBox periodBox = new ComboBox();
+        private readonly Button deleteDecisionButton = Ui.Button("Seçili Kararı Sil");
         private readonly Label summary = Ui.Label("", 11);
         private readonly DataGridView decisionGrid = new DataGridView();
         private readonly DataGridView scenarioGrid = new DataGridView();
@@ -38,10 +39,17 @@ namespace Finpect.WinForms.Views
             var buttonHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 24, 0, 0) };
             buttonHost.Controls.Add(refresh);
 
-            var inputs = Ui.Table(3);
-            Ui.Cols(inputs, 25, 15, 60);
+            deleteDecisionButton.ForeColor = Ui.Red;
+            deleteDecisionButton.Enabled = false;
+            deleteDecisionButton.Click += (s, e) => DeleteSelectedDecision();
+            var deleteHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 24, 0, 0) };
+            deleteHost.Controls.Add(deleteDecisionButton);
+
+            var inputs = Ui.Table(4);
+            Ui.Cols(inputs, 25, 15, 18, 42);
             inputs.Controls.Add(Field("Dönem", periodBox), 0, 0);
             inputs.Controls.Add(buttonHost, 1, 0);
+            inputs.Controls.Add(deleteHost, 2, 0);
 
             summary.AutoEllipsis = false;
             summary.TextAlign = ContentAlignment.TopLeft;
@@ -97,7 +105,11 @@ namespace Finpect.WinForms.Views
 
             // Menüden bu sayfaya her dönüldüğünde kayıtlar yeniden okunur.
             VisibleChanged += (s, e) => { if (Visible) LoadData(); };
-            decisionGrid.SelectionChanged += (s, e) => LoadScenarios();
+            decisionGrid.SelectionChanged += (s, e) =>
+            {
+                UpdateDeleteButton();
+                LoadScenarios();
+            };
             LoadData();
         }
 
@@ -122,6 +134,7 @@ namespace Finpect.WinForms.Views
                 UpdateScoreChart(analyses);
                 LoadScenarios();
                 ShowSummary(decisions, analyses);
+                UpdateDeleteButton();
             }
             catch (Exception ex)
             {
@@ -132,6 +145,41 @@ namespace Finpect.WinForms.Views
                 decisionGrid.DataSource = null;
                 analysisGrid.DataSource = null;
                 scenarioGrid.DataSource = null;
+                deleteDecisionButton.Enabled = false;
+            }
+        }
+
+        private SavedDecision? SelectedDecision => decisionGrid.SelectedRows.Count == 1
+            ? decisionGrid.SelectedRows[0].DataBoundItem as SavedDecision : null;
+
+        private void UpdateDeleteButton()
+        {
+            deleteDecisionButton.Enabled = storage != null && SelectedDecision != null;
+        }
+
+        private void DeleteSelectedDecision()
+        {
+            if (storage == null || SelectedDecision is not SavedDecision decision)
+                return;
+
+            var answer = MessageBox.Show(
+                $"{decision.CompanyCode} — {decision.CreatedAt:dd.MM.yyyy HH:mm}\n" +
+                $"Sermaye: {decision.Capital:N2} {CurrencyLabel(decision.Currency)}\n\n" +
+                "Seçili karar ve ona ait senaryolar kalıcı olarak silinsin mi?",
+                "Kararı Sil", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.Yes) return;
+
+            try
+            {
+                // Yalnızca seçili kararın ID'si silinir; diğer kararlar ve analizler korunur.
+                storage.DeleteDecision(decision.Id);
+                LoadData();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Karar silinemedi: " + ex.Message, "FINPECT",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
