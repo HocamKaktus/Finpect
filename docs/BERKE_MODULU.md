@@ -40,11 +40,11 @@ Para ve fiyat hesaplarında `double` yerine `decimal` kullanılır, çünkü `do
 
 ## Örnek
 
-10.000 TL sermaye, orta risk, 50 TL alış fiyatı:
+10.000 USD sermaye, orta risk, 50 USD alış fiyatı:
 
-- Yatırılacak tutar 1.000 TL, 20 hisse
-- Zarar eşiği fiyatı 45 TL, hedef fiyat 60 TL
-- Fiyat 60 TL olursa +200 TL (%20), 40 TL olursa −200 TL (−%20)
+- Yatırılacak tutar 1.000 USD, 20 hisse
+- Zarar eşiği fiyatı 45 USD, hedef fiyat 60 USD
+- Fiyat 60 USD olursa +200 USD (%20), 40 USD olursa −200 USD (−%20)
 
 ## Test
 
@@ -56,13 +56,13 @@ dotnet test Finpect.Tests
 
 ## Ekran
 
-Menüde **Risk Simülatörü** sayfasında kullanıcı sermayeyi, alış fiyatını ve risk seviyesini girer.
+Menüde **Risk Simülatörü** sayfasında kullanıcı şirketi, sermayeyi (USD) ve risk seviyesini seçer. Alış fiyatı seçilen şirketin verisinden otomatik gelir.
 **Hesapla** düğmesi yatırım tutarını, hisse adedini, zarar eşiği ve hedef fiyatı ile alış fiyatının
 %80–%120'si aralığındaki beş senaryonun kâr/zararını gösterir. Hesapların hiçbiri ekranda yapılmaz,
-hepsi `Finpect.Core/Risk` sınıflarını çağırır.
+hepsi `Finpect.Core/Risk` sınıflarını çağırır. Kullanıcı hesapladığı kararı "Kararı Kaydet" ile SQLite'a kaydedebilir, kayıt Raporlar ekranında görünür. Girdiler değiştiğinde önce yeniden hesaplama yapılır. Yeni kayıtlar USD, önceki TL kayıtları TL olarak gösterilir.
 
 ## Sınırlar
 
 - Risk yüzdeleri varsayımdır, bir yatırım stratejisi ya da kaynak değildir.
-- Fiyatlar kullanıcıdan alınır, şirket verisine bağlı değildir.
+- Alış fiyatı seçilen şirketin örnek veri setindeki fiyatıdır; canlı piyasa verisi değildir.
 - Gerçek yatırım tavsiyesi değildir, eğitim amaçlı bir simülasyondur.

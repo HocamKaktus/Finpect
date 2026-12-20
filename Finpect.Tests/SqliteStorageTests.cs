@@ -159,11 +159,57 @@ public class SqliteStorageTests : IDisposable
         Assert.Equal(50m, decision.BuyPrice);
         Assert.Equal(RiskLevel.Medium, decision.Level);
         Assert.Equal(20, decision.Shares);
+        Assert.Equal("TRY", decision.Currency);
 
         var loaded = _storage.GetScenarios(id);
         Assert.Equal(3, loaded.Count);
         Assert.Equal(new[] { -200m, 0m, 200m }, loaded.Select(s => s.ProfitLoss).ToArray());
         Assert.Equal(new[] { 40m, 50m, 60m }, loaded.Select(s => s.ScenarioPrice).ToArray());
+    }
+
+    [Fact]
+    public void SaveDecision_PreservesBothCurrencies()
+    {
+        long oldId = _storage.SaveDecision("NVDA", 10000m, 50m, RiskLevel.Medium, SampleScenarios());
+        long newId = _storage.SaveDecision("AAPL", 5000m, 50m, RiskLevel.Medium, SampleScenarios(), "USD");
+
+        var decisions = _storage.GetDecisions();
+        Assert.Equal("TRY", decisions.Single(d => d.Id == oldId).Currency);
+        Assert.Equal("USD", decisions.Single(d => d.Id == newId).Currency);
+    }
+
+    [Fact]
+    public void LegacyDatabase_MigratesExistingTlDecisionsWithoutChangingValues()
+    {
+        string legacyPath = _path + ".legacy";
+        try
+        {
+            using (var connection = new SqliteConnection("Data Source=" + legacyPath))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = @"
+                    CREATE TABLE Decisions (
+                        Id INTEGER PRIMARY KEY AUTOINCREMENT, CreatedAt TEXT NOT NULL,
+                        CompanyCode TEXT NOT NULL, Capital TEXT NOT NULL, BuyPrice TEXT NOT NULL,
+                        RiskLevel INTEGER NOT NULL, Shares INTEGER NOT NULL);
+                    INSERT INTO Decisions (CreatedAt, CompanyCode, Capital, BuyPrice, RiskLevel, Shares)
+                    VALUES ('2026-12-19 12:00:00', 'NVDA', '10000', '50', 0, 10);";
+                command.ExecuteNonQuery();
+            }
+
+            var migrated = new SqliteStorage(legacyPath);
+            SavedDecision decision = Assert.Single(migrated.GetDecisions());
+            Assert.Equal("TRY", decision.Currency);
+            Assert.Equal(10000m, decision.Capital);
+            Assert.Equal(50m, decision.BuyPrice);
+            Assert.Equal("TRY", Assert.Single(new SqliteStorage(legacyPath).GetDecisions()).Currency);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(legacyPath)) File.Delete(legacyPath);
+        }
     }
 
     [Fact]

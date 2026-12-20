@@ -25,6 +25,7 @@ namespace Finpect.WinForms.Views
         private SqliteStorage? storage;
         // Kaydet butonu için son geçerli hesaplamanın sonuçları.
         private IReadOnlyList<ScenarioResult>? lastResults;
+        private string? lastCompanyCode;
         private decimal lastCapital, lastPrice;
         private RiskLevel lastLevel;
 
@@ -48,7 +49,16 @@ namespace Finpect.WinForms.Views
             companyBox.Dock = DockStyle.Top;
             companyBox.DataSource = companies;
             companyBox.DisplayMember = nameof(Company.DisplayName);
-
+            priceBox.ReadOnly = true;
+            priceBox.TabStop = false;
+            companyBox.SelectedIndexChanged += (s, e) =>
+            {
+                if (companyBox.SelectedItem is Company c)
+                    priceBox.Text = c.Price.ToString("0.##");
+                InvalidateCalculation();
+            };
+            if (companies.Count > 0)
+                priceBox.Text = companies[0].Price.ToString("0.##");
             var save = Ui.Button("Kararı Kaydet");
             save.Click += (s, e) => SaveDecision();
             var saveHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 24, 0, 0) };
@@ -56,8 +66,8 @@ namespace Finpect.WinForms.Views
 
             var inputs = Ui.Table(6);
             Ui.Cols(inputs, 15, 15, 24, 16, 15, 15);
-            inputs.Controls.Add(Field("Sermaye (TL)", capitalBox), 0, 0);
-            inputs.Controls.Add(Field("Alış fiyatı (TL)", priceBox), 1, 0);
+            inputs.Controls.Add(Field("Sermaye (USD)", capitalBox), 0, 0);
+            inputs.Controls.Add(Field("Alış fiyatı (USD)", priceBox), 1, 0);
             inputs.Controls.Add(Field("Şirket", companyBox), 2, 0);
             inputs.Controls.Add(Field("Risk seviyesi", levelBox), 3, 0);
             inputs.Controls.Add(buttonHost, 4, 0);
@@ -77,15 +87,17 @@ namespace Finpect.WinForms.Views
             wrapper.Controls.Add(grid, 0, 2);
             Controls.Add(wrapper);
 
+            capitalBox.TextChanged += (s, e) => InvalidateCalculation();
+            levelBox.SelectedIndexChanged += (s, e) => InvalidateCalculation();
             Calculate();
         }
 
         private void SetupGrid()
         {
             Ui.StyleGrid(grid);
-            AddColumn("Senaryo fiyatı (TL)", nameof(ScenarioResult.ScenarioPrice), "N2");
+            AddColumn("Senaryo fiyatı (USD)", nameof(ScenarioResult.ScenarioPrice), "N2");
             AddColumn("Hisse adedi", nameof(ScenarioResult.Shares), "N0");
-            AddColumn("Kâr / Zarar (TL)", nameof(ScenarioResult.ProfitLoss), "N2");
+            AddColumn("Kâr / Zarar (USD)", nameof(ScenarioResult.ProfitLoss), "N2");
             AddColumn("Değişim", nameof(ScenarioResult.ChangePercent), "P1");
 
             // Kâr yeşil, zarar kırmızı görünsün.
@@ -114,15 +126,26 @@ namespace Finpect.WinForms.Views
             grid.Columns.Add(column);
         }
 
+        private void InvalidateCalculation()
+        {
+            lastResults = null;
+            lastCompanyCode = null;
+            grid.DataSource = null;
+            summary.ForeColor = Ui.Text;
+            summary.Text = "Girdiler değişti. Yeni sonuç için Hesapla düğmesine basın.";
+        }
+
         private void Calculate()
         {
-            if (!decimal.TryParse(capitalBox.Text, out decimal capital) || capital <= 0
+            if (companyBox.SelectedItem is not Company company || levelBox.SelectedIndex < 0
+                || !decimal.TryParse(capitalBox.Text, out decimal capital) || capital <= 0
                 || !decimal.TryParse(priceBox.Text, out decimal price) || price <= 0)
             {
                 summary.ForeColor = Ui.Red;
                 summary.Text = "Sermaye ve alış fiyatı sıfırdan büyük bir sayı olmalı.";
                 grid.DataSource = null;
                 lastResults = null;
+                lastCompanyCode = null;
                 return;
             }
 
@@ -139,11 +162,12 @@ namespace Finpect.WinForms.Views
 
             summary.ForeColor = Ui.Text;
             summary.Text =
-                $"Yatırılacak tutar: {amount:N2} TL  ({shares} hisse)\n" +
-                $"Zarar eşiği fiyatı: {stopLoss:N2} TL    Hedef fiyat: {takeProfit:N2} TL    " +
+                $"Yatırılacak tutar: {amount:N2} USD  ({shares} hisse)\n" +
+                $"Zarar eşiği fiyatı: {stopLoss:N2} USD    Hedef fiyat: {takeProfit:N2} USD    " +
                 $"Risk/getiri oranı: 1 : {profile.RiskRewardRatio:0.##}";
             var list = results.ToList();
             lastResults = list;
+            lastCompanyCode = company.Code;
             lastCapital = capital;
             lastPrice = price;
             lastLevel = level;
@@ -153,7 +177,7 @@ namespace Finpect.WinForms.Views
         // Son hesaplanan kararı ve senaryolarını SQLite'a kaydeder (Raporlar ekranında görünür).
         private void SaveDecision()
         {
-            if (lastResults == null || companyBox.SelectedItem is not Company company)
+            if (lastResults == null || lastCompanyCode == null)
             {
                 MessageBox.Show("Önce geçerli değerlerle hesaplama yapın.", "FINPECT",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -162,7 +186,7 @@ namespace Finpect.WinForms.Views
             try
             {
                 storage ??= new SqliteStorage();
-                storage.SaveDecision(company.Code, lastCapital, lastPrice, lastLevel, lastResults);
+                storage.SaveDecision(lastCompanyCode, lastCapital, lastPrice, lastLevel, lastResults, "USD");
                 MessageBox.Show("Karar kaydedildi. Raporlar ekranında görebilirsiniz.", "FINPECT",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

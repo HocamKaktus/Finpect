@@ -64,7 +64,7 @@ namespace Finpect.WinForms.Views
             var scenarioArea = Ui.Table(2);
             Ui.Cols(scenarioArea, 55, 45);
             scenarioArea.Controls.Add(ControlSection("Seçilen kararın senaryoları", scenarioGrid), 0, 0);
-            scenarioArea.Controls.Add(ControlSection("Kâr / zarar (TL)", scenarioChart), 1, 0);
+            scenarioArea.Controls.Add(ControlSection("Kâr / zarar", scenarioChart), 1, 0);
 
             var left = Ui.Table(1, 2);
             left.RowStyles.Clear();
@@ -149,10 +149,12 @@ namespace Finpect.WinForms.Views
                 : analyses.Average(a => a.Score).ToString("0.#");
             var topCompany = analyses.GroupBy(a => a.CompanyCode)
                 .OrderByDescending(g => g.Count()).FirstOrDefault();
-            decimal invested = decisions.Sum(d => d.Capital);
+            string invested = decisions.Count == 0 ? "-" : string.Join(" / ",
+                decisions.GroupBy(d => d.Currency).OrderBy(g => g.Key)
+                    .Select(g => $"{g.Sum(d => d.Capital):N2} {CurrencyLabel(g.Key)}"));
 
             summary.Text =
-                $"Karar sayısı: {decisions.Count}    Toplam simüle edilen sermaye: {invested:N2} TL\n" +
+                $"Karar sayısı: {decisions.Count}    Toplam simüle edilen sermaye: {invested}\n" +
                 $"Analiz sayısı: {analyses.Count}    Ortalama puan: {average}    " +
                 $"En çok analiz edilen şirket: {(topCompany == null ? "-" : topCompany.Key)}";
         }
@@ -161,15 +163,32 @@ namespace Finpect.WinForms.Views
         {
             if (storage == null || decisionGrid.CurrentRow?.DataBoundItem is not SavedDecision decision)
             {
+                SetScenarioCurrency(null);
                 scenarioGrid.DataSource = null;
                 scenarioChart.Clear();
                 return;
             }
             List<ScenarioResult> scenarios = storage.GetScenarios(decision.Id);
+            SetScenarioCurrency(decision.Currency);
             scenarioGrid.DataSource = scenarios;
             scenarioChart.SetData(
                 scenarios.Select(s => s.ScenarioPrice.ToString("0.##")).ToArray(),
                 scenarios.Select(s => (double)s.ProfitLoss).ToArray());
+        }
+
+        private static string CurrencyLabel(string currency) => currency == "TRY" ? "TL" : currency;
+
+        private void SetScenarioCurrency(string? currency)
+        {
+            string unit = currency == null ? "" : " (" + CurrencyLabel(currency) + ")";
+            foreach (DataGridViewColumn column in scenarioGrid.Columns)
+            {
+                if (column.DataPropertyName == nameof(ScenarioResult.ScenarioPrice))
+                    column.HeaderText = "Senaryo fiyatı" + unit;
+                else if (column.DataPropertyName == nameof(ScenarioResult.ProfitLoss))
+                    column.HeaderText = "Kâr / Zarar" + unit;
+            }
+            scenarioChart.ValueFormat = currency == null ? "N0" : "#,##0 '" + CurrencyLabel(currency) + "'";
         }
 
         // Her yatırımcı profili için kayıtlı analizlerin ortalama puanını çizer.
@@ -186,15 +205,24 @@ namespace Finpect.WinForms.Views
             Ui.StyleGrid(decisionGrid);
             AddColumn(decisionGrid, "Tarih", nameof(SavedDecision.CreatedAt), "dd.MM.yyyy HH:mm");
             AddColumn(decisionGrid, "Şirket", nameof(SavedDecision.CompanyCode), "");
-            AddColumn(decisionGrid, "Sermaye (TL)", nameof(SavedDecision.Capital), "N2");
-            AddColumn(decisionGrid, "Alış (TL)", nameof(SavedDecision.BuyPrice), "N2");
+            AddColumn(decisionGrid, "Sermaye", nameof(SavedDecision.Capital), "N2");
+            AddColumn(decisionGrid, "Alış", nameof(SavedDecision.BuyPrice), "N2");
+            AddColumn(decisionGrid, "Para birimi", nameof(SavedDecision.Currency), "");
             AddColumn(decisionGrid, "Risk", nameof(SavedDecision.Level), "");
             AddColumn(decisionGrid, "Adet", nameof(SavedDecision.Shares), "N0");
 
             // Risk seviyesini Türkçe göster.
             decisionGrid.CellFormatting += (s, e) =>
             {
-                if (e.RowIndex < 0 || e.Value is not RiskLevel level) return;
+                if (e.RowIndex < 0) return;
+                if (decisionGrid.Columns[e.ColumnIndex].DataPropertyName == nameof(SavedDecision.Currency)
+                    && e.Value is string currency)
+                {
+                    e.Value = CurrencyLabel(currency);
+                    e.FormattingApplied = true;
+                    return;
+                }
+                if (e.Value is not RiskLevel level) return;
                 e.Value = level switch
                 {
                     RiskLevel.Low => "Düşük",
@@ -208,9 +236,9 @@ namespace Finpect.WinForms.Views
         private void SetupScenarioGrid()
         {
             Ui.StyleGrid(scenarioGrid);
-            AddColumn(scenarioGrid, "Senaryo fiyatı (TL)", nameof(ScenarioResult.ScenarioPrice), "N2");
+            AddColumn(scenarioGrid, "Senaryo fiyatı", nameof(ScenarioResult.ScenarioPrice), "N2");
             AddColumn(scenarioGrid, "Hisse", nameof(ScenarioResult.Shares), "N0");
-            AddColumn(scenarioGrid, "Kâr / Zarar (TL)", nameof(ScenarioResult.ProfitLoss), "N2");
+            AddColumn(scenarioGrid, "Kâr / Zarar", nameof(ScenarioResult.ProfitLoss), "N2");
             AddColumn(scenarioGrid, "Değişim", nameof(ScenarioResult.ChangePercent), "P1");
 
             // Kâr yeşil, zarar kırmızı (RiskPage ile aynı görünüm).
