@@ -11,7 +11,7 @@ Hesap katmanı arayüzden bağımsızdır (`Finpect.Core/Risk`), ekran ayrı bir
 | `Finpect.Core/Risk/RiskLevel.cs` | Düşük, orta, yüksek risk seviyeleri |
 | `Finpect.Core/Risk/RiskProfile.cs` | Her seviyenin pozisyon sınırı, zarar eşiği ve hedef kâr yüzdeleri |
 | `Finpect.Core/Risk/PositionCalculator.cs` | Yatırım tutarı, hisse adedi, zarar eşiği ve hedef fiyat hesapları |
-| `Finpect.Core/Risk/ScenarioResult.cs` | Tek bir senaryonun sonucu |
+| `Finpect.Core/Risk/ScenarioResults.cs` | Tek bir senaryonun sonucu |
 | `Finpect.Core/Risk/Simulator.cs` | Birden fazla fiyat senaryosunu hesaplar |
 | `Finpect.Tests/RiskTests.cs`, `SimulatorTests.cs` | Birim testleri |
 | `Finpect.WinForms/Views/RiskPage.cs` | Risk Simülatörü ekranı |
