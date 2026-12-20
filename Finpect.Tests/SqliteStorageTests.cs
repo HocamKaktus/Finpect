@@ -231,6 +231,25 @@ public class SqliteStorageTests : IDisposable
     }
 
     [Fact]
+    public void DeleteDecision_RemovesOnlySelectedLegacyRecord()
+    {
+        long oldId = _storage.SaveDecision("AIG", 10000m, 50m, RiskLevel.Medium, SampleScenarios());
+        long usdId = _storage.SaveDecision("AIG", 10000m, 50m, RiskLevel.Medium, SampleScenarios(), "USD");
+        var analysis = new ProfileAnalysis("Warren Buffett", "Açıklama", 83,
+            "Örnek analiz", new List<CriterionResult>());
+        _storage.SaveAnalysis("AIG", analysis);
+
+        _storage.DeleteDecision(oldId);
+
+        SavedDecision remaining = Assert.Single(_storage.GetDecisions());
+        Assert.Equal(usdId, remaining.Id);
+        Assert.Equal("USD", remaining.Currency);
+        Assert.Empty(_storage.GetScenarios(oldId));
+        Assert.Equal(3, _storage.GetScenarios(usdId).Count);
+        Assert.Single(_storage.GetAnalyses());
+    }
+
+    [Fact]
     public void GetScenarios_OnlyReturnsScenariosOfThatDecision()
     {
         long first = _storage.SaveDecision("NVDA", 10000m, 50m, RiskLevel.Medium, SampleScenarios());
