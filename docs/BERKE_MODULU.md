@@ -59,10 +59,11 @@ dotnet test Finpect.Tests
 Menüde **Risk Simülatörü** sayfasında kullanıcı sermayeyi, alış fiyatını ve risk seviyesini girer.
 **Hesapla** düğmesi yatırım tutarını, hisse adedini, zarar eşiği ve hedef fiyatı ile alış fiyatının
 %80–%120'si aralığındaki beş senaryonun kâr/zararını gösterir. Hesapların hiçbiri ekranda yapılmaz,
-hepsi `Finpect.Core/Risk` sınıflarını çağırır.
+hepsi `Finpect.Core/Risk` sınıflarını çağırır. Kullanıcı bir şirket seçip hesapladığı kararı "Kararı 
+Kaydet" ile SQLite'a kaydedebilir, kayıt Raporlar ekranında görünür.
 
 ## Sınırlar
 
 - Risk yüzdeleri varsayımdır, bir yatırım stratejisi ya da kaynak değildir.
-- Fiyatlar kullanıcıdan alınır, şirket verisine bağlı değildir.
+- Fiyatlar kullanıcıdan alınır, Alış fiyatı kullanıcıdan alınır, seçilen şirketin fiyatına bağlı değildir. Şirket seçimi yalnızca kaydedilen kararı etiketler.
 - Gerçek yatırım tavsiyesi değildir, eğitim amaçlı bir simülasyondur.

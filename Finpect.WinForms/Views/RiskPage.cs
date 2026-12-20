@@ -48,7 +48,15 @@ namespace Finpect.WinForms.Views
             companyBox.Dock = DockStyle.Top;
             companyBox.DataSource = companies;
             companyBox.DisplayMember = nameof(Company.DisplayName);
-
+            priceBox.ReadOnly = true;
+            priceBox.TabStop = false;
+            companyBox.SelectedIndexChanged += (s, e) =>
+            {
+                if (companyBox.SelectedItem is Company c)
+                priceBox.Text = c.Price.ToString("0.##");
+            };
+            if (companies.Count > 0)
+                priceBox.Text = companies[0].Price.ToString("0.##");
             var save = Ui.Button("Kararı Kaydet");
             save.Click += (s, e) => SaveDecision();
             var saveHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 24, 0, 0) };
@@ -56,8 +64,8 @@ namespace Finpect.WinForms.Views
 
             var inputs = Ui.Table(6);
             Ui.Cols(inputs, 15, 15, 24, 16, 15, 15);
-            inputs.Controls.Add(Field("Sermaye (TL)", capitalBox), 0, 0);
-            inputs.Controls.Add(Field("Alış fiyatı (TL)", priceBox), 1, 0);
+            inputs.Controls.Add(Field("Sermaye (USD)", capitalBox), 0, 0);
+            inputs.Controls.Add(Field("Alış fiyatı (USD)", priceBox), 1, 0);
             inputs.Controls.Add(Field("Şirket", companyBox), 2, 0);
             inputs.Controls.Add(Field("Risk seviyesi", levelBox), 3, 0);
             inputs.Controls.Add(buttonHost, 4, 0);
@@ -83,9 +91,9 @@ namespace Finpect.WinForms.Views
         private void SetupGrid()
         {
             Ui.StyleGrid(grid);
-            AddColumn("Senaryo fiyatı (TL)", nameof(ScenarioResult.ScenarioPrice), "N2");
+            AddColumn("Senaryo fiyatı (USD)", nameof(ScenarioResult.ScenarioPrice), "N2");
             AddColumn("Hisse adedi", nameof(ScenarioResult.Shares), "N0");
-            AddColumn("Kâr / Zarar (TL)", nameof(ScenarioResult.ProfitLoss), "N2");
+            AddColumn("Kâr / Zarar (USD)", nameof(ScenarioResult.ProfitLoss), "N2");
             AddColumn("Değişim", nameof(ScenarioResult.ChangePercent), "P1");
 
             // Kâr yeşil, zarar kırmızı görünsün.
@@ -139,8 +147,8 @@ namespace Finpect.WinForms.Views
 
             summary.ForeColor = Ui.Text;
             summary.Text =
-                $"Yatırılacak tutar: {amount:N2} TL  ({shares} hisse)\n" +
-                $"Zarar eşiği fiyatı: {stopLoss:N2} TL    Hedef fiyat: {takeProfit:N2} TL    " +
+                $"Yatırılacak tutar: {amount:N2} USD  ({shares} hisse)\n" +
+                $"Zarar eşiği fiyatı: {stopLoss:N2} USD    Hedef fiyat: {takeProfit:N2} USD    " +
                 $"Risk/getiri oranı: 1 : {profile.RiskRewardRatio:0.##}";
             var list = results.ToList();
             lastResults = list;
